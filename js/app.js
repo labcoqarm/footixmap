@@ -293,7 +293,7 @@ function definirCentre(lat, lon) {
   if (centreTampon) map.removeLayer(centreTampon.marqueur);
   centreTampon = L.latLng(lat, lon);
   centreTampon.marqueur = L.marker(centreTampon).addTo(map);
-  info("Point choisi. Réglez le rayon puis cliquez sur « Matchs dans le rayon ».");
+  info("Point choisi. Réglez le rayon puis cliquez sur « Chercher ».");
 }
 
 function activerSelectionCarte() {
@@ -314,6 +314,7 @@ function tracerTampon() {
   }
   if (cercleTampon) map.removeLayer(cercleTampon);
   cercleTampon = L.circle(centreTampon, { radius: km * 1000, color: "#1f2328", weight: 1.5, dashArray: "5,4", fillColor: "#1f2328", fillOpacity: 0.04 }).addTo(map);
+  $("btnEffacerTampon").hidden = false;
   const n = afficherMatchs();
   info(n + " match(s) à moins de " + km + " km avec les filtres actuels.");
 }
@@ -323,6 +324,7 @@ function effacerTampon() {
   if (centreTampon) map.removeLayer(centreTampon.marqueur);
   cercleTampon = null;
   centreTampon = null;
+  $("btnEffacerTampon").hidden = true;
   afficherMatchs();
 }
 

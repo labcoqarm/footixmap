@@ -9,71 +9,52 @@
 </head>
 
 <body>
-  <aside id="panneau">
-    <header>
-      <h1>FootixMap</h1>
-      <p>Les 1 604 matchs de Ligue 1 à National 2, saison 2025-2026, stade par stade.</p>
-    </header>
-
-    <section>
-      <h2>Quand</h2>
-      <div class="deux">
-        <label>Du <input type="date" id="dateDebut"></label>
-        <label>Au <input type="date" id="dateFin"></label>
-      </div>
-    </section>
-
-    <section>
-      <h2>Où</h2>
-      <label>Région <select id="region"><option value="">Toutes</option></select></label>
-      <div class="adresse">
-        <label>Autour d'une adresse
-          <input type="text" id="adresseTampon" placeholder="ex. place de la Comédie, Montpellier" autocomplete="off">
-        </label>
-        <div id="adresse-suggestions"></div>
-      </div>
-      <div class="ligne">
-        <label class="rayon">Rayon <input type="number" id="rayonKm" min="1" step="1" value="30"> km</label>
-        <button id="btnCarte" class="lien">ou cliquer sur la carte</button>
-      </div>
-      <div class="ligne">
-        <button id="btnTampon">Matchs dans le rayon</button>
-        <button id="btnEffacerTampon" class="lien">effacer</button>
-      </div>
-    </section>
-
-    <section>
-      <h2>Qui</h2>
-      <label>Division <select id="categorie"><option value="">Toutes</option></select></label>
-      <label>Équipe à domicile <select id="homeTeam"><option value="">Toutes</option></select></label>
-      <label>Équipe à l'extérieur <select id="awayTeam"><option value="">Toutes</option></select></label>
-    </section>
-
-    <div class="actions">
-      <button id="btnReset" class="lien">Tout réinitialiser</button>
+  <header id="bandeau">
+    <h1>FootixMap</h1>
+    <p>Ligue 1 à National 2, saison 2025-2026</p>
+    <span class="liens">
       <button id="btnHasard" class="lien">Un match au hasard</button>
       <button id="btnExport" class="lien">Exporter en CSV</button>
+      <button id="btnReset" class="lien">Réinitialiser</button>
+    </span>
+    <div class="chiffres">
+      <span><b id="nbMatchs">0</b> matchs</span>
+      <span><b id="nbStades">0</b> stades</span>
+      <span><b id="nbButs">0</b> buts par match</span>
     </div>
+  </header>
 
-    <section id="statsContainer">
-      <h2>Sur les matchs affichés</h2>
-      <div class="chiffres">
-        <div><b id="nbMatchs">0</b><span>matchs</span></div>
-        <div><b id="nbStades">0</b><span>stades</span></div>
-        <div><b id="nbButs">0</b><span>buts par match</span></div>
-      </div>
-      <div id="statsFilters">
-        <label>Bilan d'une équipe <select id="statsTeam"><option value="">Aucune</option></select></label>
-        <p id="ligneBilan"><span id="bilan">-</span></p>
-        <select id="statsRegion" hidden><option value="">Toutes</option></select>
-        <select id="statsCategorie" hidden><option value="">Toutes</option></select>
-      </div>
-      <div id="graphique"><canvas id="statsChart"></canvas></div>
-    </section>
-  </aside>
+  <nav id="filtres">
+    <label>Du <input type="date" id="dateDebut"></label>
+    <label>au <input type="date" id="dateFin"></label>
+    <label>Région <select id="region"><option value="">Toutes</option></select></label>
+    <label>Division <select id="categorie"><option value="">Toutes</option></select></label>
+    <label>Domicile <select id="homeTeam"><option value="">Toutes</option></select></label>
+    <label>Extérieur <select id="awayTeam"><option value="">Toutes</option></select></label>
+    <span class="sep"></span>
+    <div class="adresse">
+      <input type="text" id="adresseTampon" placeholder="Autour d'une adresse" autocomplete="off">
+      <div id="adresse-suggestions"></div>
+    </div>
+    <label class="rayon"><input type="number" id="rayonKm" min="1" step="1" value="30"> km</label>
+    <button id="btnTampon">Chercher</button>
+    <button id="btnCarte" class="lien">ou sur la carte</button>
+    <button id="btnEffacerTampon" class="lien" hidden>effacer</button>
+  </nav>
 
   <main id="mymap"></main>
   <div id="distance-info">Chargement des données</div>
+
+  <details id="statsContainer">
+    <summary>Statistiques</summary>
+    <div id="statsFilters">
+      <label>Bilan d'une équipe <select id="statsTeam"><option value="">Aucune</option></select></label>
+      <p id="ligneBilan"><span id="bilan">-</span></p>
+      <select id="statsRegion" hidden><option value="">Toutes</option></select>
+      <select id="statsCategorie" hidden><option value="">Toutes</option></select>
+    </div>
+    <div id="graphique"><canvas id="statsChart"></canvas></div>
+  </details>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
