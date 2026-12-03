@@ -1,6 +1,7 @@
 /* FootixMap : carte des matchs de football (Ligue 1 à National 2) */
 
-let map, cluster, chart, lienPlusProche;
+let map, stades, chart, lienPlusProche;
+let marqueursStade = {};
 let matchs = [];
 let affiches = [];
 let regions = [];
@@ -78,20 +79,27 @@ function affecterRegions() {
 // Carte
 
 function initialiser() {
-  map = L.map("mymap").setView(CONFIG.centre, CONFIG.zoom);
+  map = L.map("mymap", { zoomSnap: 0.25 }).setView(CONFIG.centre, CONFIG.zoom);
 
+  const planIgn = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+  const attenue = L.tileLayer(planIgn, {
+    maxZoom: 19,
+    className: "tuiles-attenuees",
+    attribution: "&copy; IGN Géoplateforme"
+  }).addTo(map);
+  const plan = L.tileLayer(planIgn, { maxZoom: 19, attribution: "&copy; IGN Géoplateforme" });
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "&copy; contributeurs OpenStreetMap"
-  }).addTo(map);
+  });
   const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19,
     attribution: "&copy; Esri"
   });
-  L.control.layers({ "OpenStreetMap": osm, "Satellite": satellite }, {}, { position: "topleft" }).addTo(map);
+  L.control.layers({ "Plan IGN atténué": attenue, "Plan IGN": plan, "OpenStreetMap": osm, "Satellite": satellite }, {}, { position: "topright" }).addTo(map);
 
-  cluster = L.markerClusterGroup({ maxClusterRadius: 40 });
-  map.addLayer(cluster);
+  // un rond par stade plutôt qu'un rond par match regroupé en grappes : 98 stades tiennent sur la carte sans se masquer
+  stades = L.featureGroup().addTo(map);
   ajouterLegende();
 
   map.on("click", e => {
@@ -104,7 +112,8 @@ function initialiser() {
     }
   });
 
-  $("btnFiltrer").onclick = afficherMatchs;
+  // les filtres s'appliquent dès qu'on les change
+  ["dateDebut", "dateFin", "categorie", "homeTeam", "awayTeam", "region"].forEach(id => $(id).onchange = afficherMatchs);
   $("btnReset").onclick = reinitialiser;
   $("btnHasard").onclick = matchAuHasard;
   $("btnExport").onclick = exporterCSV;
@@ -116,12 +125,12 @@ function initialiser() {
 
   chargerDonnees().then(([geoMatchs, geoRegions]) => {
     regions = geoRegions.features;
-    L.geoJSON(geoRegions, { style: { color: "#555", weight: 1, fillOpacity: 0.03 }, interactive: false }).addTo(map);
+    L.geoJSON(geoRegions, { style: { color: "#6b7178", weight: 0.8, fill: false, dashArray: "3,3" }, interactive: false }).addTo(map);
     matchs = preparerMatchs(geoMatchs);
     affecterRegions();
     remplirListes();
     afficherMatchs();
-    info(matchs.length + " matchs chargés. Cliquez sur la carte pour trouver le match le plus proche.");
+    info("Cliquez sur un stade pour voir ses matchs, ou ailleurs sur la carte pour trouver le stade le plus proche.");
   }).catch(err => {
     info('<span class="erreur">' + err.message + "</span>");
     throw err;
@@ -132,7 +141,9 @@ function ajouterLegende() {
   const legende = L.control({ position: "bottomright" });
   legende.onAdd = () => {
     const div = L.DomUtil.create("div", "legende");
-    div.innerHTML = Object.entries(CONFIG.couleurs).map(([cat, coul]) => '<i style="background:' + coul + '"></i>' + cat).join("<br>");
+    div.innerHTML = "<b>Plus haute division jouée</b>" +
+      Object.entries(CONFIG.couleurs).map(([niv, coul]) => '<i style="background:' + coul + '"></i>' + niv).join("<br>") +
+      "<small>Taille du rond : nombre de matchs<br>affichés dans le stade</small>";
     return div;
   };
   legende.addTo(map);
@@ -140,7 +151,7 @@ function ajouterLegende() {
 
 function remplirListes() {
   const tri = arr => [...new Set(arr)].sort((a, b) => a.localeCompare(b, "fr"));
-  const cats = Object.keys(CONFIG.couleurs).filter(c => matchs.some(m => m.categorie === c));
+  const cats = Object.keys(CONFIG.niveaux).filter(c => matchs.some(m => m.categorie === c));
   const noms = tri(regions.map(r => r.properties.nom));
   remplir("categorie", cats);
   remplir("statsCategorie", cats);
@@ -183,6 +194,57 @@ function popup(m) {
   return lignes.join("<br>");
 }
 
+// Stades
+
+const ORDRE_NIVEAUX = Object.keys(CONFIG.couleurs);
+
+function cleStade(m) {
+  return m.location + "|" + m.ville;
+}
+
+function ficheStade(liste, choisi) {
+  const clubs = [...new Set(liste.map(m => m.homeTeam))].join(", ");
+  const lignes = liste
+    .slice()
+    .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure))
+    .map(m => {
+      const jour = new Date(m.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      const classe = m === choisi ? ' class="choisi"' : "";
+      return "<li" + classe + "><span>" + jour + ", " + m.heure + "</span><div>" + m.homeTeam + " " + score(m) + " " + m.awayTeam + "<br><span>" + m.categorie + ", journée " + m.journee + "</span></div></li>";
+    });
+  return '<div class="fiche-stade"><h3>' + liste[0].location + "</h3><p>" + liste[0].ville + ", " + clubs + ". " + liste.length + " match" + (liste.length > 1 ? "s" : "") + ".</p><ol>" + lignes.join("") + "</ol></div>";
+}
+
+function dessinerStades() {
+  stades.clearLayers();
+  marqueursStade = {};
+  const parStade = {};
+  affiches.forEach(m => (parStade[cleStade(m)] = parStade[cleStade(m)] || []).push(m));
+  // les petits stades par-dessus les grands, pour qu'on puisse cliquer sur tous
+  Object.values(parStade)
+    .sort((a, b) => b.length - a.length)
+    .forEach(liste => {
+      const niveau = ORDRE_NIVEAUX.find(n => liste.some(m => CONFIG.niveaux[m.categorie] === n));
+      const marqueur = L.circleMarker([liste[0].lat, liste[0].lon], {
+        radius: 3 + 1.6 * Math.sqrt(liste.length),
+        fillColor: CONFIG.couleurs[niveau],
+        fillOpacity: 0.95,
+        color: "#ffffff",
+        weight: 1.5
+      });
+      marqueur.bindPopup(() => ficheStade(liste, marqueur.choisi), { maxWidth: 330 });
+      marqueur.bindTooltip(liste[0].location + " (" + liste.length + ")", { direction: "top", offset: [0, -4] });
+      marqueur.on("popupclose", () => (marqueur.choisi = null));
+      // le match tiré au sort est surligné et amené dans la partie visible de la liste
+      marqueur.on("popupopen", e => {
+        const ligne = e.popup.getElement().querySelector("li.choisi");
+        if (ligne) ligne.scrollIntoView({ block: "center" });
+      });
+      marqueur.addTo(stades);
+      liste.forEach(m => (marqueursStade[cleStade(m)] = marqueur));
+    });
+}
+
 // Filtres
 
 function dansTampon(m) {
@@ -209,22 +271,12 @@ function afficherMatchs() {
     return dansTampon(m);
   });
 
-  cluster.clearLayers();
-  affiches.forEach(m => {
-    m.marqueur = L.circleMarker([m.lat, m.lon], {
-      radius: 7,
-      fillColor: CONFIG.couleurs[m.categorie] || "#888",
-      color: "#222",
-      weight: 1,
-      fillOpacity: 0.85
-    }).bindPopup(popup(m));
-    cluster.addLayer(m.marqueur);
-  });
+  dessinerStades();
 
   if (cercleTampon) {
     map.fitBounds(cercleTampon.getBounds());
   } else if (affiches.length) {
-    map.fitBounds(cluster.getBounds().pad(0.1));
+    map.fitBounds(stades.getBounds().pad(0.08));
   }
   majStats();
   return affiches.length;
@@ -261,7 +313,7 @@ function tracerTampon() {
     return;
   }
   if (cercleTampon) map.removeLayer(cercleTampon);
-  cercleTampon = L.circle(centreTampon, { radius: km * 1000, color: "#d62828", weight: 2, fillOpacity: 0.08 }).addTo(map);
+  cercleTampon = L.circle(centreTampon, { radius: km * 1000, color: "#1f2328", weight: 1.5, dashArray: "5,4", fillColor: "#1f2328", fillOpacity: 0.04 }).addTo(map);
   const n = afficherMatchs();
   info(n + " match(s) à moins de " + km + " km avec les filtres actuels.");
 }
@@ -286,8 +338,9 @@ function matchLePlusProche(lat, lon) {
     }
   });
   if (lienPlusProche) map.removeLayer(lienPlusProche);
-  lienPlusProche = L.polyline([[lat, lon], [proche.lat, proche.lon]], { color: "#f28c28", weight: 3, dashArray: "6,6" }).addTo(map);
-  info("Match le plus proche : " + proche.homeTeam + " " + score(proche) + " " + proche.awayTeam + ", " + proche.location + " (" + proche.ville + "), à " + dmin.toFixed(1) + " km à vol d'oiseau");
+  lienPlusProche = L.polyline([[lat, lon], [proche.lat, proche.lon]], { color: "#1f2328", weight: 1.5, dashArray: "4,4" }).addTo(map);
+  info("Stade le plus proche : " + proche.location + " (" + proche.ville + "), à " + dmin.toFixed(1).replace(".", ",") + " km à vol d'oiseau");
+  marqueursStade[cleStade(proche)].openPopup();
 }
 
 // Statistiques
@@ -308,7 +361,7 @@ function majStats() {
   const buts = joues.reduce((t, m) => t + m.butsDom + m.butsExt, 0);
   $("nbMatchs").textContent = sel.length;
   $("nbStades").textContent = new Set(sel.map(m => m.location + "|" + m.ville)).size;
-  $("nbButs").textContent = buts + (joues.length ? " (" + (buts / joues.length).toFixed(2).replace(".", ",") + " par match)" : "");
+  $("nbButs").textContent = joues.length ? (buts / joues.length).toFixed(2).replace(".", ",") : "-";
   $("ligneBilan").style.display = team ? "block" : "none";
   if (team) {
     let v = 0, n = 0, d = 0, bp = 0, bc = 0;
@@ -321,28 +374,38 @@ function majStats() {
       else if (pour === contre) n++;
       else d++;
     });
-    $("bilan").textContent = v + " V, " + n + " N, " + d + " D, " + bp + " buts marqués, " + bc + " encaissés";
+    $("bilan").textContent = v + " victoires, " + n + " nuls, " + d + " défaites ; " + bp + " buts marqués, " + bc + " encaissés";
   }
 
-  // Nombre de matchs par mois, empilé par division
+  // Nombre de matchs par mois, empilé par niveau, avec les couleurs de la carte
   const mois = [...new Set(sel.map(m => m.date.slice(0, 7)))].sort();
-  const cats = Object.keys(CONFIG.couleurs).filter(c => sel.some(m => m.categorie === c));
-  const series = cats.map(c => ({
-    label: c,
-    backgroundColor: CONFIG.couleurs[c],
-    data: mois.map(mm => sel.filter(m => m.categorie === c && m.date.startsWith(mm)).length)
+  const niveaux = ORDRE_NIVEAUX.filter(n => sel.some(m => CONFIG.niveaux[m.categorie] === n));
+  const series = niveaux.map(n => ({
+    label: n,
+    backgroundColor: CONFIG.couleurs[n],
+    borderColor: "#ffffff",
+    borderWidth: { top: 1 },
+    data: mois.map(mm => sel.filter(m => CONFIG.niveaux[m.categorie] === n && m.date.startsWith(mm)).length)
   }));
-  const etiquettes = mois.map(mm => new Date(mm + "-15").toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }));
+  const etiquettes = mois.map(mm => new Date(mm + "-15").toLocaleDateString("fr-FR", { month: "short" }));
 
   if (chart) chart.destroy();
+  Chart.defaults.font.family = "Arial, Helvetica, sans-serif";
+  Chart.defaults.color = "#59606a";
   chart = new Chart($("statsChart"), {
     type: "bar",
     data: { labels: etiquettes, datasets: series },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { title: { display: true, text: "Matchs par mois" }, legend: { labels: { boxWidth: 12 } } },
-      scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } }
+      plugins: {
+        title: { display: true, text: "Matchs par mois", align: "start", color: "#1f2328", font: { weight: "bold", size: 13 } },
+        legend: { display: false }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, ticks: { precision: 0 }, grid: { color: "#eceef0" }, border: { display: false } }
+      }
     }
   });
 }
@@ -369,7 +432,10 @@ function matchAuHasard() {
     return;
   }
   const m = affiches[Math.floor(Math.random() * affiches.length)];
-  cluster.zoomToShowLayer(m.marqueur, () => m.marqueur.openPopup());
+  const marqueur = marqueursStade[cleStade(m)];
+  marqueur.choisi = m;
+  map.setView(marqueur.getLatLng(), Math.max(map.getZoom(), 9));
+  marqueur.openPopup();
   info("Match tiré au sort : " + m.homeTeam + " " + score(m) + " " + m.awayTeam + ", " + dateFr(m.date));
 }
 

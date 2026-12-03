@@ -10,17 +10,18 @@ Carte web des matchs de football de la Ligue 1 à la National 2, saison 2025-202
 
 ## Ce que fait la carte
 
-- filtrer par dates, région, division, équipe à domicile ou à l'extérieur ;
+- un rond par stade, dont la taille suit le nombre de matchs affichés et la teinte la plus haute division jouée, de Ligue 1 (foncé) à National 2 (clair) ; un clic ouvre la liste des matchs du stade ;
+- filtrer par dates, région, division, équipe à domicile ou à l'extérieur, appliqué dès qu'un filtre change ;
 - chercher une adresse (Base Adresse Nationale) ou cliquer un point, puis garder les matchs dans un rayon donné en kilomètres ;
-- cliquer n'importe où pour obtenir le match le plus proche et sa distance à vol d'oiseau ;
+- cliquer n'importe où pour obtenir le stade le plus proche et sa distance à vol d'oiseau ;
 - tirer un match au hasard parmi ceux affichés ;
 - exporter la sélection en CSV ;
-- suivre le nombre de matchs, de stades et de buts, avec un histogramme mensuel par division ; pour une équipe, le bilan victoires, nuls, défaites et buts marqués ou encaissés.
+- suivre le nombre de matchs, de stades et de buts, avec un histogramme mensuel par niveau ; pour une équipe, le bilan victoires, nuls, défaites et buts marqués ou encaissés.
 
 ## Organisation du dépôt
 
 ```
-index.html, css/, js/          application web (Leaflet, Leaflet.markercluster, Turf, Chart.js)
+index.html, css/, js/          application web (Leaflet, Turf, Chart.js)
 data/matchs.geojson            matchs et scores géolocalisés, lus par la carte
 data/regions.geojson           contours des 13 régions métropolitaines
 donnees/                       tableaux source, correspondance des noms d'équipes, corrections de stades
@@ -69,7 +70,7 @@ Le projet a d'abord été construit en architecture 3-tiers : PostgreSQL/PostGIS
 
 ## Sources
 
-- Fonds de carte : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright), imagerie Esri.
+- Fonds de carte : Plan IGN (© IGN Géoplateforme), © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright), imagerie Esri.
 - Géocodage des stades : [Nominatim](https://nominatim.org/), corrections manuelles documentées dans `donnees/corrections_stades.csv`.
 - Calendriers, horaires et scores : Fédération française de football, API publique `api-dofa.fff.fr`, données récupérées en novembre 2026.
 - Recherche d'adresse : [API Adresse](https://adresse.data.gouv.fr/) (Base Adresse Nationale).

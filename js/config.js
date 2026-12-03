@@ -13,13 +13,20 @@ const CONFIG = {
   layerMatchs: "matchs",
   layerRegions: "regions",
 
+  // une teinte par niveau, du plus foncé (Ligue 1) au plus clair (National 2) : l'ordre des divisions se lit dans la couleur
+  niveaux: {
+    "Ligue 1": "Ligue 1",
+    "Ligue 2": "Ligue 2",
+    "National 1": "National 1",
+    "National 2A": "National 2",
+    "National 2B": "National 2",
+    "National 2C": "National 2"
+  },
   couleurs: {
-    "Ligue 1": "#d62828",
-    "Ligue 2": "#1d4e89",
-    "National 1": "#2a9d8f",
-    "National 2A": "#e9a03b",
-    "National 2B": "#8f5fa8",
-    "National 2C": "#6b8f23"
+    "Ligue 1": "#14324f",
+    "Ligue 2": "#2f6d9e",
+    "National 1": "#6fa3c8",
+    "National 2": "#b9d3e6"
   },
 
   centre: [46.6, 2.5],
