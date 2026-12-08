@@ -141,9 +141,7 @@ function ajouterLegende() {
   const legende = L.control({ position: "bottomright" });
   legende.onAdd = () => {
     const div = L.DomUtil.create("div", "legende");
-    div.innerHTML = "<b>Plus haute division jouée</b>" +
-      Object.entries(CONFIG.couleurs).map(([niv, coul]) => '<i style="background:' + coul + '"></i>' + niv).join("<br>") +
-      "<small>Taille du rond : nombre de matchs<br>affichés dans le stade</small>";
+    div.innerHTML = "<b>Plus haute division jouée</b>" + Object.entries(CONFIG.couleurs).map(([niv, coul]) => '<i style="background:' + coul + '"></i>' + niv).join("<br>") + "<small>Taille du rond : nombre de matchs<br>affichés dans le stade</small>";
     return div;
   };
   legende.addTo(map);
@@ -441,7 +439,7 @@ function matchAuHasard() {
   info("Match tiré au sort : " + m.homeTeam + " " + score(m) + " " + m.awayTeam + ", " + dateFr(m.date));
 }
 
-// Autocomplétion d'adresse avec la Base Adresse Nationale
+// Autocomplétion d'adresse avec la Base Adresse Nationale (géocodage de la Géoplateforme, qui remplace api-adresse.data.gouv.fr)
 
 function initAutocompletion() {
   const champ = $("adresseTampon");
@@ -465,7 +463,7 @@ function initAutocompletion() {
 
 function chercherAdresses(q) {
   const liste = $("adresse-suggestions");
-  fetch("https://api-adresse.data.gouv.fr/search/?q=" + encodeURIComponent(q) + "&limit=5")
+  fetch("https://data.geopf.fr/geocodage/search?q=" + encodeURIComponent(q) + "&limit=5")
     .then(r => r.json())
     .then(data => {
       liste.innerHTML = "";

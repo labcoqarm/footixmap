@@ -16,7 +16,7 @@ Carte web des matchs de football de la Ligue 1 à la National 2, saison 2025-202
 - cliquer n'importe où pour obtenir le stade le plus proche et sa distance à vol d'oiseau ;
 - tirer un match au hasard parmi ceux affichés ;
 - exporter la sélection en CSV ;
-- suivre le nombre de matchs, de stades et de buts, avec un histogramme mensuel par niveau ; pour une équipe, le bilan victoires, nuls, défaites et buts marqués ou encaissés.
+- suivre le nombre de matchs, de stades et la moyenne de buts par match, avec un histogramme mensuel par niveau ; pour une équipe, le bilan victoires, nuls, défaites et buts marqués ou encaissés.
 
 ## Organisation du dépôt
 
@@ -41,7 +41,7 @@ La confrontation avec la FFF a fait ressortir plusieurs erreurs dans les donnée
 
 - en Ligue 2 et en National 1, plus de 280 matchs par division n'avaient ni la bonne journée ni la bonne date, ce qui ressemble à un calendrier provisoire. La FFF fait désormais référence pour les dates, les horaires et les journées ;
 - AC Ajaccio apparaissait en Ligue 2 et en National 1, mais ne figure dans aucun des deux championnats côté FFF : la Ligue 2 compte l'US Boulogne à sa place, et le National s'est joué à 17 clubs, avec un exempt à chaque journée (les 34 lignes « AC Ajaccio » de National 1 sont retirées) ;
-- six stades placés sur un homonyme par Nominatim (le Parc des Sports de Haguenau atterrissait à Annecy, le stade Auguste-Delaune de Bobigny à Reims, le stade Pierre-de-Coubertin de Cannes à Paris...), et le GFA Rumilly-Vallières placé au stade de la Duchère à Lyon ;
+- six stades placés sur un homonyme par Nominatim (le Parc des Sports de Haguenau atterrissait à Annecy, le stade Auguste-Delaune de Bobigny à Reims, le stade Pierre-de-Coubertin de Cannes à Paris, par exemple), et le GFA Rumilly-Vallières placé au stade de la Duchère à Lyon ;
 - les Girondins de Bordeaux et le Fleury 91 FC ont joué la plupart de leurs matchs à domicile ailleurs que dans le stade géocodé (Matmut Atlantique, Essonne Stadium).
 
 Les coordonnées corrigées ou ajoutées, avec leur source, sont dans `donnees/corrections_stades.csv`. Les scores de Ligue 1 ont été comparés à ceux d'[openfootball](https://github.com/openfootball/europe) : même distribution des 306 scores et même total de 863 buts.
@@ -73,7 +73,9 @@ Le projet a d'abord été construit en architecture 3-tiers : PostgreSQL/PostGIS
 - Fonds de carte : Plan IGN (© IGN Géoplateforme), © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright), imagerie Esri.
 - Géocodage des stades : [Nominatim](https://nominatim.org/), corrections manuelles documentées dans `donnees/corrections_stades.csv`.
 - Calendriers, horaires et scores : Fédération française de football, API publique `api-dofa.fff.fr`, données récupérées en novembre 2026.
-- Recherche d'adresse : [API Adresse](https://adresse.data.gouv.fr/) (Base Adresse Nationale).
+- Recherche d'adresse : Base Adresse Nationale, via le [géocodage de la Géoplateforme](https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage).
 - Contours des régions : [france-geojson](https://github.com/gregoiredavid/france-geojson), version simplifiée.
+
+Licences : Plan IGN, Base Adresse Nationale et france-geojson (d'après IGN Admin Express) sous Licence Ouverte 2.0 ; OpenStreetMap et Nominatim sous ODbL ; imagerie Esri soumise aux conditions d'utilisation d'Esri. L'API de la FFF ne précise pas de licence : seuls les calendriers, horaires, scores et terrains en sont repris.
 
 Projet réalisé en binôme dans le cours de webmapping du Master Géomatique (M2), remis au propre pour GitHub.
